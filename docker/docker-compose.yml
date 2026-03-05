@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    
+    container_name: ai-meeting-assistant
+    
+    ports:
+      - "8000:8000"
+    
+    environment:
+      - MODEL_WHISPER_DEVICE=cuda
+      - MODEL_BART_DEVICE=cuda
+      - MODEL_LLAMA_DEVICE=cuda
+      - LOG_LEVEL=INFO
+    
+    volumes:
+      - ./data/input:/app/data/input
+      - ./data/output:/app/data/output
+      - ./.cache/models:/app/.cache/models
+      - ./logs:/app/logs
+    
+    # Use GPU support (requires nvidia-docker)
+    runtime: nvidia
+    
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+    
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 16G
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    
+    restart: unless-stopped
+    
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
